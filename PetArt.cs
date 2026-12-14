@@ -20,7 +20,35 @@ namespace KeyboardCat
         private static readonly Color Whisker = Color.FromArgb(149, 144, 147);
         private static readonly List<KeyCap> Keys = MakeKeyboard();
         private static readonly KeyCap SpaceKey = Keys.Find(k => k.Name == "Space");
-        private static readonly Lazy<Bitmap> KeyboardImage = new Lazy<Bitmap>(PaintKeyboard);
+        // One keyboard bitmap per keyboard layout, so the keycap legends follow EN/RU switching.
+        private static readonly Dictionary<long, Bitmap> KeyboardImages = new Dictionary<long, Bitmap>();
+
+        private static Bitmap KeyboardFor(IntPtr layout)
+        {
+            // The low word of the handle is the language, the high word the physical layout.
+            long id = layout.ToInt64() & 0xFFFFFFFF;
+            Bitmap image;
+            if (!KeyboardImages.TryGetValue(id, out image))
+            {
+                image = PaintKeyboard(layout);
+                KeyboardImages[id] = image;
+            }
+            return image;
+        }
+
+        // Scan codes of the printable keys, by their US legend.
+        private static readonly Dictionary<string, int> PrintableScans = MakePrintableScans();
+
+        private static Dictionary<string, int> MakePrintableScans()
+        {
+            var scans = new Dictionary<string, int>();
+            string[] rows = { "1234567890-=", "QWERTYUIOP[]", "ASDFGHJKL;'", "ZXCVBNM,./" };
+            int[] first = { 0x02, 0x10, 0x1E, 0x2C };
+            for (int r = 0; r < rows.Length; r++)
+                for (int i = 0; i < rows[r].Length; i++) scans[rows[r][i].ToString()] = first[r] + i;
+            scans["\\"] = 0x2B;
+            return scans;
+        }
         private static readonly RectangleF BoardBounds = new RectangleF(96, 463, 364, 113);
 
         public static void Draw(Graphics g, PetPose pose)
@@ -50,7 +78,7 @@ namespace KeyboardCat
                 bool rightDown=rightTarget.Y>480 || right>.04f;
                 if (!leftDown) DrawArm(g, true, leftTarget, pose,figure);
                 if (!rightDown) DrawArm(g, false, rightTarget, pose,figure);
-                g.DrawImage(KeyboardImage.Value, BoardBounds);
+                g.DrawImage(KeyboardFor(PetInput.ForegroundLayout()), BoardBounds);
                 if (left*(1-mouse) > .03f) Highlight(g, leftKey, left*(1-mouse));
                 if (right > .03f) Highlight(g, rightKey, right);
                 if (pose.SpacePress > .01) Highlight(g, SpaceKey, (float)pose.SpacePress);
@@ -783,7 +811,7 @@ namespace KeyboardCat
             return p;
         }
 
-        private static Bitmap PaintKeyboard()
+        private static Bitmap PaintKeyboard(IntPtr layout)
         {
             Bitmap bitmap=new Bitmap((int)BoardBounds.Width*2,(int)BoardBounds.Height*2,PixelFormat.Format32bppPArgb);
             using (Graphics g=Graphics.FromImage(bitmap))
@@ -834,6 +862,9 @@ namespace KeyboardCat
                         using (GraphicsPath p=KeyPath(key)) Paint(g,p,cap);
                         if (key.Name=="Space") continue;
                         string legend=key.Name;
+                        int scan;
+                        if (layout!=IntPtr.Zero && PrintableScans.TryGetValue(legend,out scan))
+                            legend=PetInput.DisplayLabel(scan,legend,layout);
                         if (legend=="RShift" || legend=="RCtrl" || legend=="RAlt") legend=legend.Substring(1);
                         PointF center=BoardPoint(key.X+key.W*.51f,key.Y+.4f);
                         g.DrawString(legend,font,ink,center,centered);

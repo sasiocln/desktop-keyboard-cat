@@ -108,13 +108,30 @@ namespace KeyboardCat
         // layout identifier of the foreground window is read, never typed text.
         public static string DisplayLabel(int scan, string label)
         {
+            return DisplayLabel(scan, label, ForegroundLayout());
+        }
+
+        // Keyboard layout handle of the window being typed into.
+        public static IntPtr ForegroundLayout()
+        {
+            try
+            {
+                uint thread = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
+                return GetKeyboardLayout(thread);
+            }
+            catch (Exception)
+            {
+                return IntPtr.Zero;
+            }
+        }
+
+        public static string DisplayLabel(int scan, string label, IntPtr layout)
+        {
             bool printable = (scan >= 0x02 && scan <= 0x0D) || (scan >= 0x10 && scan <= 0x1B) ||
                 (scan >= 0x1E && scan <= 0x29) || (scan >= 0x2B && scan <= 0x35);
             if (!printable) return label;
             try
             {
-                uint thread = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
-                IntPtr layout = GetKeyboardLayout(thread);
                 uint vk = MapVirtualKeyEx((uint)scan, 1, layout); // MAPVK_VSC_TO_VK
                 if (vk == 0 || layout == IntPtr.Zero) return label;
                 // An all-zero key state means no Shift/Caps. Flag 4 keeps the
