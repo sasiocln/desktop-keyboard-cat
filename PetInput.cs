@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 
 namespace KeyboardCat
@@ -115,10 +116,14 @@ namespace KeyboardCat
                 uint thread = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
                 IntPtr layout = GetKeyboardLayout(thread);
                 uint vk = MapVirtualKeyEx((uint)scan, 1, layout); // MAPVK_VSC_TO_VK
-                if (vk == 0) return label;
-                uint ch = MapVirtualKeyEx(vk, 2, layout) & 0x7FFFFFFF; // MAPVK_VK_TO_CHAR, minus dead-key bit
-                if (ch <= 0x20) return label;
-                return char.ToUpperInvariant((char)ch).ToString();
+                if (vk == 0 || layout == IntPtr.Zero) return label;
+                // An all-zero key state means no Shift/Caps. Flag 4 keeps the
+                // keyboard's dead-key state untouched.
+                var state = new byte[256];
+                var buffer = new StringBuilder(8);
+                int count = ToUnicodeEx(vk, (uint)scan, state, buffer, buffer.Capacity, 4, layout);
+                if (count != 1 || char.IsControl(buffer[0])) return label;
+                return char.ToUpperInvariant(buffer[0]).ToString();
             }
             catch (Exception)
             {
@@ -300,6 +305,10 @@ namespace KeyboardCat
 
         [DllImport("user32.dll", EntryPoint = "MapVirtualKeyExW")]
         private static extern uint MapVirtualKeyEx(uint key, uint mapType, IntPtr layout);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int ToUnicodeEx(uint virtualKey, uint scanCode, byte[] keyState,
+            [Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder buffer, int bufferSize, uint flags, IntPtr layout);
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
