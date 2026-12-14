@@ -258,7 +258,7 @@ namespace KeyboardCat
                 if (moving>.005f)
                     using (GraphicsPath body=Outline(art["body"][0],Torso,true))
                         MovingEdge(g,body,Torso(new PointF(art.Origin.X,art.Ears.X-20)),Torso(art.Foot),
-                            (pose.Coat==CatCoat.White ? 1 : .69f)*moving);
+                            (pose.Coat==CatCoat.White || pose.Coat==CatCoat.Dog ? 1 : .69f)*moving);
                 Layer(g,"body",Torso,moving);
                 g.Restore(state);
             }
@@ -299,7 +299,7 @@ namespace KeyboardCat
                 float hit=(float)(left ? pose.LeftHit : pose.RightHit),mouse=left ? (float)pose.MouseHit : 0;
                 float active=Math.Max(Math.Max(typing,lean),Math.Max(fold,Math.Max(hit,mouse)));
                 float brace=left ? 0 : lean*(1-Math.Max(hit,fold));
-                bool exposedShoulder=pose.Coat==CatCoat.White || pose.Coat==CatCoat.Calico || pose.Coat==CatCoat.Siamese;
+                bool exposedShoulder=pose.Coat==CatCoat.White || pose.Coat==CatCoat.Dog || pose.Coat==CatCoat.Calico || pose.Coat==CatCoat.Siamese;
                 PointF restFrom=art.World(art.Shoulders[i]),restTo=art.World(art.Pads[i]);
                 PointF from=Torso(art.Shoulders[i]);
                 PointF shift=BraceShoulder(PointF.Empty,side,typing,brace,mouse);
@@ -525,6 +525,12 @@ namespace KeyboardCat
                 if (pose.Coat==CatCoat.Sphynx)
                 {
                     Layer(g,"cheeks",Cheek,0);
+                    Layer(g,"nose",Face,0);
+                }
+                else if (pose.Coat==CatCoat.Dog)
+                {
+                    // A dog has no whiskers. Its muzzle and nose turn with the face.
+                    Layer(g,"muzzle",Face,0);
                     Layer(g,"nose",Face,0);
                 }
                 else DrawWhiskers(g);
