@@ -24,7 +24,7 @@ namespace KeyboardCat
                 }
                 catch (Win32Exception error)
                 {
-                    MessageBox.Show("启动桌面键盘猫时遇到问题。\n" + error.Message, "桌面键盘猫");
+                    MessageBox.Show("Не удалось запустить «Клавиатурного кота».\n" + error.Message, "Клавиатурный кот");
                 }
             }
         }

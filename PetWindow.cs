@@ -22,11 +22,11 @@ namespace KeyboardCat
         private readonly Timer timer = new Timer { Interval = 32 };
         private readonly ContextMenu petMenu = new ContextMenu();
         private readonly NotifyIcon tray = new NotifyIcon();
-        private readonly MenuItem hints = new MenuItem("显示按键名称") { Checked = true };
-        private readonly MenuItem through = new MenuItem("鼠标穿透");
-        private readonly MenuItem cats = new MenuItem("切换猫咪");
-        private readonly MenuItem sizes = new MenuItem("大小");
-        private readonly MenuItem startup = new MenuItem("开机启动");
+        private readonly MenuItem hints = new MenuItem("Показывать названия клавиш") { Checked = true };
+        private readonly MenuItem through = new MenuItem("Клики сквозь кота");
+        private readonly MenuItem cats = new MenuItem("Сменить кота");
+        private readonly MenuItem sizes = new MenuItem("Размер");
+        private readonly MenuItem startup = new MenuItem("Запускать вместе с Windows");
         private readonly string settingsPath = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ??
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "桌面键盘猫", "window.txt");
         private PetInput input;
@@ -50,7 +50,7 @@ namespace KeyboardCat
         public PetWindow()
         {
             motion = new PetMotion(pose);
-            Text = "桌面键盘猫";
+            Text = "Клавиатурный кот";
             FormBorderStyle = FormBorderStyle.None;
             Cursor = Cursors.Hand;
             StartPosition = FormStartPosition.Manual;
@@ -117,9 +117,9 @@ namespace KeyboardCat
             };
             startup.Click += delegate { UpdateStartup(!startup.Checked); };
             petMenu.MenuItems.AddRange(new[] { cats, sizes, hints, through, startup });
-            petMenu.MenuItems.Add("回到屏幕右下角", delegate { ReturnToCorner(); RememberWindow(); });
+            petMenu.MenuItems.Add("В правый нижний угол экрана", delegate { ReturnToCorner(); RememberWindow(); });
             petMenu.MenuItems.Add("-");
-            petMenu.MenuItems.Add("退出", delegate { Close(); });
+            petMenu.MenuItems.Add("Выход", delegate { Close(); });
             petMenu.Popup += delegate
             {
                 foreach (MenuItem item in cats.MenuItems) item.Checked = item.Tag == pose.Coat;
@@ -145,16 +145,16 @@ namespace KeyboardCat
                     startup.Checked = string.Equals(saved, command, StringComparison.OrdinalIgnoreCase);
                 }
                 startup.Enabled = true;
-                startup.Text = "开机启动";
+                startup.Text = "Запускать вместе с Windows";
             }
             catch (Exception error)
             {
                 if (!(error is UnauthorizedAccessException || error is System.Security.SecurityException || error is IOException))
                     throw;
                 startup.Enabled = false;
-                startup.Text = "开机启动（无法访问当前账户的启动项）";
+                startup.Text = "Автозапуск (нет доступа к автозапуску этой учётной записи)";
                 if (requested.HasValue)
-                    MessageBox.Show(this, "开机启动设置未能保存。\n" + error.Message, Text,
+                    MessageBox.Show(this, "Не удалось сохранить настройку автозапуска.\n" + error.Message, Text,
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }

@@ -13,12 +13,12 @@ namespace KeyboardCat
             if (id != "black") Drawing = new Lazy<CoatDrawing>(() => new CoatDrawing(id));
         }
 
-        public static readonly CatCoat Black = new CatCoat("black","黑猫");
-        public static readonly CatCoat Ragdoll = new CatCoat("ragdoll","布偶");
-        public static readonly CatCoat White = new CatCoat("white","白猫");
-        public static readonly CatCoat Calico = new CatCoat("calico","三花");
-        public static readonly CatCoat Siamese = new CatCoat("siamese","暹罗");
-        public static readonly CatCoat Sphynx = new CatCoat("sphynx","斯芬克斯");
+        public static readonly CatCoat Black = new CatCoat("black","Чёрный");
+        public static readonly CatCoat Ragdoll = new CatCoat("ragdoll","Рэгдолл");
+        public static readonly CatCoat White = new CatCoat("white","Белый");
+        public static readonly CatCoat Calico = new CatCoat("calico","Калико");
+        public static readonly CatCoat Siamese = new CatCoat("siamese","Сиамский");
+        public static readonly CatCoat Sphynx = new CatCoat("sphynx","Сфинкс");
         public static readonly CatCoat[] All = {Black,Ragdoll,White,Calico,Siamese,Sphynx};
     }
 }
