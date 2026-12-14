@@ -111,7 +111,7 @@ namespace KeyboardCat
                     keyCenter.Y-(screenLeft ? 14 : 10));
                 var k = new Stroke { Scan=scan, Label=label, LogicalX=logicalX,
                     Target=point, Left=screenLeft, Down=now };
-                k.Bubble.Label=label; k.Bubble.X=keyCenter.X;
+                k.Bubble.Label=PetInput.DisplayLabel(scan,label); k.Bubble.X=keyCenter.X;
                 strokes.Add(k);
                 if (IsTextKey(scan,label))
                 {

@@ -15,7 +15,8 @@ namespace KeyboardCat
     }
 
     // A passive animation input source. The US-style legends describe the drawn
-    // keycaps. Modifier state, text composition and foreground windows are unused.
+    // keycaps. Modifier state and text composition are unused. The foreground
+    // window is consulted only for its keyboard layout (see DisplayLabel).
     internal sealed class PetInput : IDisposable
     {
         public event Action<int, string, float, bool> KeyChanged;
@@ -99,6 +100,30 @@ namespace KeyboardCat
             bool down = (data.Flags & 1) == 0;
             bool changed = down ? heldKeys.Add(scan) : heldKeys.Remove(scan);
             if (changed && KeyChanged != null) KeyChanged(scan, cap.Label, cap.X, down);
+        }
+
+        // Text for the key bubble in the active keyboard layout (e.g. Russian).
+        // Paw placement keeps using the physical US-style label. Only the
+        // layout identifier of the foreground window is read, never typed text.
+        public static string DisplayLabel(int scan, string label)
+        {
+            bool printable = (scan >= 0x02 && scan <= 0x0D) || (scan >= 0x10 && scan <= 0x1B) ||
+                (scan >= 0x1E && scan <= 0x29) || (scan >= 0x2B && scan <= 0x35);
+            if (!printable) return label;
+            try
+            {
+                uint thread = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
+                IntPtr layout = GetKeyboardLayout(thread);
+                uint vk = MapVirtualKeyEx((uint)scan, 1, layout); // MAPVK_VSC_TO_VK
+                if (vk == 0) return label;
+                uint ch = MapVirtualKeyEx(vk, 2, layout) & 0x7FFFFFFF; // MAPVK_VK_TO_CHAR, minus dead-key bit
+                if (ch <= 0x20) return label;
+                return char.ToUpperInvariant((char)ch).ToString();
+            }
+            catch (Exception)
+            {
+                return label;
+            }
         }
 
         private void HandleMouse(ushort flags)
@@ -272,5 +297,17 @@ namespace KeyboardCat
 
         [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
         private static extern uint MapVirtualKey(uint key, uint mapType);
+
+        [DllImport("user32.dll", EntryPoint = "MapVirtualKeyExW")]
+        private static extern uint MapVirtualKeyEx(uint key, uint mapType, IntPtr layout);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr processId);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetKeyboardLayout(uint thread);
     }
 }
